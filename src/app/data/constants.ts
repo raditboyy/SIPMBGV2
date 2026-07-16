@@ -34,11 +34,12 @@ export function getTheme(dark: boolean): ThemeProps {
 // ─── Nav Links ───────────────────────────────────────────────────────────────
 export const NAV_LINKS = [
   { label: "Dashboard", sectionId: "stats" },
+  { label: "Menu Makanan", path: "/menus" },
   { label: "Lacak SPPG", path: "/lacak" },
-  { label: "AI Nutrition", sectionId: "ai-analyzer" },
-  { label: "Anggaran", sectionId: "budget" },
+  { label: "AI Nutrition", path: "/ai" },
+  { label: "Anggaran", path: "/budget" },
   { label: "Pengaduan", path: "/feedback" },
-  { label: "Laporan", sectionId: "analytics" },
+  { label: "Laporan", path: "/laporan" },
 ];
 
 // ─── Chart / Stats Data ──────────────────────────────────────────────────────

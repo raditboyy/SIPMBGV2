@@ -1,17 +1,32 @@
-import { Package, School, Target, MessageSquare, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Package, Users, Target, MessageSquare, ArrowUpRight, ArrowDownRight, Utensils } from "lucide-react";
 import { BLUE, GREEN, PURPLE, AMBER, RED, ThemeProps } from "@/app/data/constants";
 import { AnimatedCounter } from "@/app/components/shared/AnimatedCounter";
+import api from "@/lib/api";
 import { motion } from "motion/react";
 import { useInView } from "@/app/hooks/useInView";
 
 export function StatsSection({ theme }: { theme: ThemeProps }) {
   const [ref, isInView] = useInView<HTMLDivElement>({ threshold: 0.1 });
+  const [data, setData] = useState({ totalMenus: 0, totalUsers: 0, totalAi: 0, totalFeedbacks: 0 });
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await api.get('/stats');
+        setData(response.data);
+      } catch (error) {
+        console.error("Failed to fetch stats", error);
+      }
+    };
+    fetchStats();
+  }, []);
 
   const stats = [
-    { label: "Total Paket Hari Ini", value: 125000, suffix: "", icon: Package, color: BLUE, trend: "+3.2%", up: true },
-    { label: "Total Sekolah", value: 742, suffix: "", icon: School, color: GREEN, trend: "+12", up: true },
-    { label: "Akurasi AI Deteksi", value: 96, suffix: "%", icon: Target, color: PURPLE, trend: "+1.4%", up: true },
-    { label: "Total Pengaduan", value: 54, suffix: "", icon: MessageSquare, color: AMBER, trend: "-8", up: false },
+    { label: "Total Menu Makanan", value: data.totalMenus, suffix: "", icon: Utensils, color: BLUE, trend: "Baru", up: true },
+    { label: "Total Pengguna", value: data.totalUsers, suffix: "", icon: Users, color: GREEN, trend: "Aktif", up: true },
+    { label: "Total Deteksi AI", value: data.totalAi, suffix: "", icon: Target, color: PURPLE, trend: "Akurat", up: true },
+    { label: "Total Pengaduan", value: data.totalFeedbacks, suffix: "", icon: MessageSquare, color: AMBER, trend: "Terbaru", up: true },
   ];
 
   return (

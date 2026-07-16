@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { Star, Shield, Send, CheckCircle, AlertCircle } from "lucide-react";
-import { BLUE, GREEN, PURPLE, AMBER, ThemeProps, feedbackData } from "@/app/data/constants";
+import { BLUE, GREEN, PURPLE, AMBER, ThemeProps } from "@/app/data/constants";
+import api from "@/lib/api";
+import { useAuth } from "@/app/context/AuthContext";
+import { toast } from "sonner";
 
 export function FeedbackPage({ theme }: { theme: ThemeProps }) {
-  const [feedbacks, setFeedbacks] = useState(feedbackData);
+  const { user } = useAuth();
+  const [feedbacks, setFeedbacks] = useState<any[]>([]);
   
   // Form State
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("Orang Tua Siswa");
-  const [school, setSchool] = useState("");
+  const [type, setType] = useState("Kritik");
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -18,45 +20,54 @@ export function FeedbackPage({ theme }: { theme: ThemeProps }) {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
 
+  const fetchFeedbacks = async () => {
+    try {
+      const res = await api.get('/feedbacks');
+      setFeedbacks(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    fetchFeedbacks();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !school || !comment || rating === 0) {
-      setError("Mohon lengkapi semua bidang dan berikan rating bintang.");
+    if (!comment || rating === 0) {
+      setError("Mohon isi komentar dan berikan rating bintang.");
       return;
     }
     
     setError("");
     setIsSubmitting(true);
     
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await api.post('/feedbacks', {
+        user_id: user?.id || null,
+        message: comment,
+        type: type,
+        rating: rating
+      });
+      
       setIsSuccess(true);
+      setComment("");
+      setRating(0);
+      fetchFeedbacks();
       
-      // Add new feedback to list
-      setFeedbacks([{
-        nama: name,
-        peran: role,
-        rating: rating,
-        komentar: comment,
-        sekolah: school,
-        foto: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&h=120&fit=crop&auto=format",
-      }, ...feedbacks]);
-      
-      // Reset form after 3 seconds
       setTimeout(() => {
         setIsSuccess(false);
-        setName("");
-        setSchool("");
-        setComment("");
-        setRating(0);
       }, 3000);
       
-    }, 1500);
+    } catch (err) {
+      console.error(err);
+      setError("Gagal mengirim pengaduan. Silakan coba lagi.");
+      toast.error("Gagal mengirim pengaduan.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -103,31 +114,14 @@ export function FeedbackPage({ theme }: { theme: ThemeProps }) {
                   )}
                   
                   <div>
-                    <label className="block text-sm font-semibold mb-2" style={{ color: theme.textMain }}>Nama Lengkap</label>
-                    <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Budi Santoso"
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-text"
-                      style={{ background: theme.bg, borderColor: theme.borderColor, color: theme.textMain }} />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-semibold mb-2" style={{ color: theme.textMain }}>Asal Sekolah</label>
-                      <input type="text" value={school} onChange={e => setSchool(e.target.value)} placeholder="SDN Contoh 01"
-                        className="w-full px-4 py-2.5 rounded-xl border text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-text"
-                        style={{ background: theme.bg, borderColor: theme.borderColor, color: theme.textMain }} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold mb-2" style={{ color: theme.textMain }}>Peran</label>
-                      <select value={role} onChange={e => setRole(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                        style={{ background: theme.bg, borderColor: theme.borderColor, color: theme.textMain }}>
-                        <option>Orang Tua Siswa</option>
-                        <option>Guru Kelas</option>
-                        <option>Kepala Sekolah</option>
-                        <option>Siswa</option>
-                        <option>Masyarakat Umum</option>
-                      </select>
-                    </div>
+                    <label className="block text-sm font-semibold mb-2" style={{ color: theme.textMain }}>Tipe Masukan</label>
+                    <select value={type} onChange={e => setType(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      style={{ background: theme.bg, borderColor: theme.borderColor, color: theme.textMain }}>
+                      <option>Kritik</option>
+                      <option>Saran</option>
+                      <option>Apresiasi</option>
+                    </select>
                   </div>
 
                   <div>
@@ -191,10 +185,10 @@ export function FeedbackPage({ theme }: { theme: ThemeProps }) {
                 <div key={i} className="rounded-2xl border p-5 sm:p-6 transition-all hover:shadow-md animate-in fade-in slide-in-from-bottom-4"
                   style={{ background: theme.cardBg, borderColor: theme.borderColor, animationDelay: `${i * 100}ms` }}>
                   <div className="flex items-start gap-4 mb-4">
-                    <img src={fb.foto} alt={fb.nama} className="w-12 h-12 rounded-full object-cover border-2 shadow-sm" style={{ borderColor: theme.bg }} loading="lazy" referrerPolicy="no-referrer" />
+                    <img src={fb.image ? `http://localhost:3000${fb.image}` : `https://ui-avatars.com/api/?name=${fb.user_name || 'Anonymous'}&background=random`} alt={fb.user_name} className="w-12 h-12 rounded-full object-cover border-2 shadow-sm" style={{ borderColor: theme.bg }} loading="lazy" referrerPolicy="no-referrer" />
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
-                        <h3 className="font-bold text-sm sm:text-base leading-tight" style={{ color: theme.textMain }}>{fb.nama}</h3>
+                        <h3 className="font-bold text-sm sm:text-base leading-tight" style={{ color: theme.textMain }}>{fb.user_name || 'Anonymous'}</h3>
                         <div className="flex">
                           {[...Array(5)].map((_, j) => (
                             <Star key={j} size={14} fill={j < fb.rating ? AMBER : "transparent"} color={j < fb.rating ? AMBER : theme.textMuted} className={j < fb.rating ? "" : "opacity-30"} />
@@ -202,25 +196,29 @@ export function FeedbackPage({ theme }: { theme: ThemeProps }) {
                         </div>
                       </div>
                       <div className="text-xs mt-1 font-medium" style={{ color: theme.textMuted }}>
-                        {fb.peran} &bull; {fb.sekolah}
+                        Tipe: {fb.type}
                       </div>
                     </div>
                   </div>
                   
-                  <p className="text-sm italic mb-4 leading-relaxed" style={{ color: theme.textMain }}>"{fb.komentar}"</p>
+                  <p className="text-sm italic mb-4 leading-relaxed" style={{ color: theme.textMain }}>"{fb.message}"</p>
                   
-                  {fb.balasan && (
+                  {fb.reply && (
                     <div className="mt-4 rounded-xl p-4 border-l-4" style={{ background: theme.dark ? "rgba(37,99,235,0.08)" : "#F8FAFC", borderLeftColor: BLUE }}>
                       <div className="flex items-center gap-2 mb-2">
                         <Shield size={14} style={{ color: BLUE }} />
                         <span className="text-xs font-bold" style={{ color: BLUE }}>Tanggapan SIPMBG</span>
                       </div>
-                      <p className="text-xs leading-relaxed" style={{ color: theme.textMain }}>{fb.balasan}</p>
+                      <p className="text-xs leading-relaxed" style={{ color: theme.textMain }}>{fb.reply}</p>
                     </div>
                   )}
                 </div>
               ))}
             </div>
+            
+            {feedbacks.length === 0 && (
+              <div className="text-center py-12 text-sm opacity-60">Belum ada ulasan. Jadilah yang pertama memberikan masukan!</div>
+            )}
           </div>
           
         </div>

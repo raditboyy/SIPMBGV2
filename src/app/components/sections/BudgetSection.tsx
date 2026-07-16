@@ -1,9 +1,12 @@
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 import { BLUE, GREEN, pieData, barData, lineData, ThemeProps } from "@/app/data/constants";
 import { SectionHeader } from "@/app/components/shared/SectionHeader";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line, ResponsiveContainer } from "recharts";
 
 export function BudgetSection({ theme }: { theme: ThemeProps }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   // Common recharts tooltip style
   const tooltipStyle = { 
     background: theme.cardBg, 
@@ -127,6 +130,59 @@ export function BudgetSection({ theme }: { theme: ThemeProps }) {
           </div>
         </div>
       </div>
+
+      {/* Toggle Button */}
+      <div className="mt-10 flex justify-center">
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="flex items-center gap-2 px-6 py-3 rounded-full border text-sm font-semibold transition-all hover:opacity-80 shadow-sm"
+          style={{ background: theme.cardBg, borderColor: theme.borderColor, color: BLUE }}
+        >
+          {isExpanded ? "Tutup Rincian Transparansi" : "Buka Rincian Transparansi Anggaran"}
+          {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+      </div>
+
+      {/* Expanded Details */}
+      {isExpanded && (
+        <div className="mt-6 animate-in slide-in-from-top-4 fade-in duration-300">
+          <div className="rounded-2xl border p-5 sm:p-7 shadow-sm" style={{ background: theme.cardBg, borderColor: theme.borderColor }}>
+            <h3 className="font-bold text-lg mb-4" style={{ color: theme.textMain }}>Rincian Laporan Penggunaan Anggaran</h3>
+            <div className="overflow-x-auto">
+               <table className="w-full text-left text-sm whitespace-nowrap">
+                 <thead className="border-b" style={{ borderColor: theme.borderColor, background: theme.dark ? "rgba(255,255,255,0.02)" : "#F8FAFC" }}>
+                   <tr>
+                     <th className="px-4 py-4 font-semibold" style={{ color: theme.textMain }}>Komponen</th>
+                     <th className="px-4 py-4 font-semibold text-right" style={{ color: theme.textMain }}>Alokasi (Triliun Rp)</th>
+                     <th className="px-4 py-4 font-semibold text-right" style={{ color: theme.textMain }}>Realisasi (Triliun Rp)</th>
+                     <th className="px-4 py-4 font-semibold text-center" style={{ color: theme.textMain }}>Persentase Realisasi</th>
+                   </tr>
+                 </thead>
+                 <tbody className="divide-y" style={{ borderColor: theme.borderColor }}>
+                   {[
+                     { komponen: "Bahan Makanan Pokok", alokasi: "35.2", realisasi: "12.5", persentase: "35.5%" },
+                     { komponen: "Lauk Pauk Protein", alokasi: "40.5", realisasi: "15.2", persentase: "37.5%" },
+                     { komponen: "Susu & Minuman Bergizi", alokasi: "20.1", realisasi: "6.8", persentase: "33.8%" },
+                     { komponen: "Logistik & Distribusi", alokasi: "15.0", realisasi: "4.5", persentase: "30.0%" },
+                     { komponen: "Operasional & Edukasi", alokasi: "5.2", realisasi: "1.1", persentase: "21.1%" },
+                   ].map((row, idx) => (
+                     <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                       <td className="px-4 py-4 font-medium" style={{ color: theme.textMain }}>{row.komponen}</td>
+                       <td className="px-4 py-4 text-right" style={{ color: theme.textMuted }}>{row.alokasi}</td>
+                       <td className="px-4 py-4 text-right font-semibold" style={{ color: BLUE }}>{row.realisasi}</td>
+                       <td className="px-4 py-4 text-center">
+                         <span className="px-3 py-1.5 rounded-full text-xs font-semibold" style={{ background: theme.dark ? "rgba(37,99,235,0.1)" : "#EFF6FF", color: BLUE }}>
+                           {row.persentase}
+                         </span>
+                       </td>
+                     </tr>
+                   ))}
+                 </tbody>
+               </table>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

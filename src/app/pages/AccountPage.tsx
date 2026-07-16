@@ -1,15 +1,23 @@
 import { useState, useEffect } from "react";
 import { User, Shield, Bell, Settings, LogOut, ChevronRight, Check, Smartphone } from "lucide-react";
 import { BLUE, GREEN, PURPLE, RED, ThemeProps } from "@/app/data/constants";
+import { useAuth } from "@/app/context/AuthContext";
+import { useNavigate } from "react-router";
 
 export function AccountPage({ theme }: { theme: ThemeProps }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("profile");
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // Profile states
-  const [name, setName] = useState("Admin MBG");
-  const [email, setEmail] = useState("admin.mbg@kemdikbud.go.id");
+  // Profile states - seeded from real user
+  const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
+
+  useEffect(() => {
+    if (user) { setName(user.name); setEmail(user.email); }
+  }, [user]);
 
   // Notifications states
   const [notifState, setNotifState] = useState([true, true, false]);
@@ -72,7 +80,9 @@ export function AccountPage({ theme }: { theme: ThemeProps }) {
                   );
                 })}
                 <div className="pt-4 mt-2 border-t" style={{ borderColor: theme.borderColor }}>
-                  <button className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 cursor-pointer"
+                  <button
+                    onClick={() => { logout(); navigate("/login"); }}
+                    className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 cursor-pointer"
                     style={{ color: RED }}>
                     <LogOut size={18} />
                     Keluar Sistem

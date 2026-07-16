@@ -1,13 +1,29 @@
+import { useState, useEffect } from "react";
 import { Star, Shield, ArrowRight } from "lucide-react";
-import { BLUE, AMBER, GREEN, PURPLE, ThemeProps, feedbackData } from "@/app/data/constants";
+import { BLUE, AMBER, GREEN, PURPLE, ThemeProps } from "@/app/data/constants";
 import { SectionHeader } from "@/app/components/shared/SectionHeader";
 import { motion } from "motion/react";
 import { useInView } from "@/app/hooks/useInView";
 import { useNavigate } from "react-router";
+import api from "@/lib/api";
 
 export function FeedbackSection({ theme }: { theme: ThemeProps }) {
   const [ref, isInView] = useInView<HTMLDivElement>({ threshold: 0.1 });
+  const [feedbacks, setFeedbacks] = useState<any[]>([]);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchFeedbacks = async () => {
+      try {
+        const res = await api.get('/feedbacks');
+        // Ambil 3 teratas
+        setFeedbacks(res.data.slice(0, 3));
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    fetchFeedbacks();
+  }, []);
 
   return (
     <section id="feedback" className="py-16 sm:py-24 border-y border-slate-200 dark:border-slate-800" style={{ background: theme.bg }}>
@@ -20,7 +36,7 @@ export function FeedbackSection({ theme }: { theme: ThemeProps }) {
         />
 
         <div ref={ref} className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {feedbackData.map((fb, i) => (
+          {feedbacks.length > 0 ? feedbacks.map((fb, i) => (
             <motion.div 
               key={i}
               initial={{ opacity: 0, y: 20 }}
@@ -31,10 +47,10 @@ export function FeedbackSection({ theme }: { theme: ThemeProps }) {
               onClick={() => navigate("/feedback")}
             >
               <div className="flex items-center gap-4 mb-4">
-                <img src={fb.foto} alt={fb.nama} className="w-12 h-12 rounded-full object-cover border-2" style={{ borderColor: theme.bg }} loading="lazy" referrerPolicy="no-referrer" />
+                <img src={fb.image ? `http://localhost:3000${fb.image}` : `https://ui-avatars.com/api/?name=${fb.user_name || 'User'}&background=random`} alt={fb.user_name || 'User'} className="w-12 h-12 rounded-full object-cover border-2" style={{ borderColor: theme.bg }} loading="lazy" referrerPolicy="no-referrer" />
                 <div>
-                  <h3 className="font-bold text-sm" style={{ color: theme.textMain }}>{fb.nama}</h3>
-                  <div className="text-xs font-medium opacity-80" style={{ color: theme.textMuted }}>{fb.peran}</div>
+                  <h3 className="font-bold text-sm" style={{ color: theme.textMain }}>{fb.user_name || 'Anonymous'}</h3>
+                  <div className="text-xs font-medium opacity-80" style={{ color: theme.textMuted }}>{fb.type}</div>
                 </div>
               </div>
               
@@ -44,19 +60,21 @@ export function FeedbackSection({ theme }: { theme: ThemeProps }) {
                 ))}
               </div>
               
-              <p className="text-sm italic mb-6 flex-1 leading-relaxed" style={{ color: theme.textMain }}>"{fb.komentar}"</p>
+              <p className="text-sm italic mb-6 flex-1 leading-relaxed" style={{ color: theme.textMain }}>"{fb.message}"</p>
               
-              {fb.balasan && (
+              {fb.reply && (
                 <div className="rounded-xl p-4 border-l-4 mt-auto" style={{ background: theme.dark ? "rgba(37,99,235,0.08)" : "#F8FAFC", borderLeftColor: BLUE }}>
                   <div className="flex items-center gap-2 mb-1.5">
                     <Shield size={14} style={{ color: BLUE }} />
                     <span className="text-xs font-bold" style={{ color: BLUE }}>Tanggapan SIPMBG</span>
                   </div>
-                  <p className="text-xs leading-relaxed" style={{ color: theme.textMain }}>{fb.balasan}</p>
+                  <p className="text-xs leading-relaxed" style={{ color: theme.textMain }}>{fb.reply}</p>
                 </div>
               )}
             </motion.div>
-          ))}
+          )) : (
+            <div className="col-span-3 text-center py-10 opacity-60">Belum ada feedback.</div>
+          )}
         </div>
 
         {/* Call to Action to open Feedback Page */}

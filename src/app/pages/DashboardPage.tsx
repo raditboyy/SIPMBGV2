@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
-import { getTheme, NAV_LINKS } from "@/app/data/constants";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
+import { ThemeProps, BLUE } from "@/app/data/constants";
+import { ArrowRight } from "lucide-react";
 
 // Sections
 import { HeroSection } from "@/app/components/sections/HeroSection";
@@ -14,9 +16,32 @@ import { AnalyticsSection } from "@/app/components/sections/AnalyticsSection";
 import { NotificationSection } from "@/app/components/sections/NotificationSection";
 import { BenefitsSection } from "@/app/components/sections/BenefitsSection";
 
-export function DashboardPage({ theme }: { theme: any }) {
+interface SectionLinkBannerProps {
+  label: string;
+  path: string;
+  theme: ThemeProps;
+}
+
+function SectionLinkBanner({ label, path, theme }: SectionLinkBannerProps) {
+  const navigate = useNavigate();
+  return (
+    <div className="flex justify-center py-4 -mt-6 relative z-10">
+      <button
+        onClick={() => navigate(path)}
+        className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold shadow-md transition-all hover:shadow-lg hover:scale-105 active:scale-95"
+        style={{
+          background: `linear-gradient(135deg, ${BLUE}, #1D4ED8)`,
+          color: "#fff",
+        }}
+      >
+        {label} <ArrowRight size={15} />
+      </button>
+    </div>
+  );
+}
+
+export function DashboardPage({ theme }: { theme: ThemeProps }) {
   useEffect(() => {
-    // Scroll to top on mount
     window.scrollTo(0, 0);
   }, []);
 
@@ -25,12 +50,16 @@ export function DashboardPage({ theme }: { theme: any }) {
       <HeroSection theme={theme} />
       <StatsSection theme={theme} />
       <AIAnalyzerSection theme={theme} />
+      <SectionLinkBanner label="Buka Halaman AI Nutrition" path="/ai" theme={theme} />
       <FoodDetectionSection theme={theme} />
       <MapSection theme={theme} />
       <BudgetSection theme={theme} />
+      <SectionLinkBanner label="Lihat Transparansi Anggaran Lengkap" path="/budget" theme={theme} />
       <MonitoringSection theme={theme} />
       <FeedbackSection theme={theme} />
+      <SectionLinkBanner label="Kirim Pengaduan" path="/feedback" theme={theme} />
       <AnalyticsSection theme={theme} />
+      <SectionLinkBanner label="Lihat Dashboard Kinerja Lengkap" path="/laporan" theme={theme} />
       <NotificationSection theme={theme} />
       <BenefitsSection theme={theme} />
     </main>
