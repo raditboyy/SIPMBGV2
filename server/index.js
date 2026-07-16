@@ -195,11 +195,47 @@ const FOOD_DATABASE = [
   { food_name: "Sayur Bayam Bening", calories: 80, protein: 4, carbs: 10, fat: 2, vitamins: "Vitamin A, B6, B9, C, E, K", minerals: "Zat Besi, Kalsium, Magnesium, Mangan, Kalium", status: "Sangat Sehat", confidence_base: 0.93, recommendation: "Sayur bayam adalah salah satu sayuran paling bergizi! Kaya zat besi untuk mencegah anemia. Vitamin K sangat tinggi untuk pembekuan darah dan kesehatan tulang." },
 ];
 
-// Fungsi pseudo-random berdasarkan karakteristik file
-function selectFood(fileSize, filename) {
+// Fungsi pseudo-random untuk mendeteksi banyak makanan sekaligus (Paket MBG)
+function selectMBGPackage(fileSize, filename) {
   const seed = (fileSize % 20) + (filename.length % 20);
-  const index = seed % FOOD_DATABASE.length;
-  return FOOD_DATABASE[index];
+  
+  const karboList = FOOD_DATABASE.filter(f => f.food_name.includes("Nasi") || f.food_name.includes("Lontong") || f.food_name.includes("Bubur") || f.food_name.includes("Mie") || f.food_name.includes("Ketoprak"));
+  const laukList = FOOD_DATABASE.filter(f => f.food_name.includes("Ayam") || f.food_name.includes("Sapi") || f.food_name.includes("Telur") || f.food_name.includes("Tempe") || f.food_name.includes("Tahu") || f.food_name.includes("Rendang"));
+  const sayurList = FOOD_DATABASE.filter(f => f.food_name.includes("Sayur") || f.food_name.includes("Gado") || f.food_name.includes("Pecel") || f.food_name.includes("Cap Cay"));
+  
+  const karbo = karboList[seed % karboList.length] || FOOD_DATABASE[0];
+  const lauk = laukList[(seed + 1) % laukList.length] || FOOD_DATABASE[1];
+  const sayur = sayurList[(seed + 2) % sayurList.length] || FOOD_DATABASE[3];
+  
+  const components = [karbo, lauk, sayur];
+  // Kadang tambah buah/camilan
+  if (seed % 2 === 0) {
+    const camilan = FOOD_DATABASE.find(f => f.food_name.includes("Rujak")) || FOOD_DATABASE[15];
+    if (camilan && !components.includes(camilan)) components.push(camilan);
+  }
+
+  const totalCalories = components.reduce((sum, item) => sum + item.calories, 0);
+  const totalProtein = components.reduce((sum, item) => sum + item.protein, 0);
+  const totalCarbs = components.reduce((sum, item) => sum + item.carbs, 0);
+  const totalFat = components.reduce((sum, item) => sum + item.fat, 0);
+  
+  const allVitamins = [...new Set(components.flatMap(item => item.vitamins.split(',').map(v => v.trim())))].join(', ');
+  const allMinerals = [...new Set(components.flatMap(item => item.minerals.split(',').map(m => m.trim())))].join(', ');
+
+  const foodNames = components.map(c => c.food_name).join(', ');
+
+  return {
+    food_name: "Paket MBG (" + foodNames + ")",
+    calories: totalCalories,
+    protein: totalProtein,
+    carbs: totalCarbs,
+    fat: totalFat,
+    vitamins: allVitamins,
+    minerals: allMinerals,
+    status: totalCalories > 1200 ? "Kurang Sehat" : totalProtein > 20 ? "Sangat Sehat" : "Sehat",
+    confidence_base: 0.89,
+    recommendation: "Deteksi multi-komponen berhasil. Paket MBG ini mencakup " + components.length + " jenis makanan. Kandungan gizi sudah diakumulasikan untuk perhitungan total asupan porsi."
+  };
 }
 
 // Variasi confidence agar terasa realistis
@@ -221,7 +257,7 @@ app.post('/api/ai/predict', upload.single('image'), (req, res) => {
   const userId = req.body.user_id || null;
 
   // Pilih makanan berdasarkan karakteristik file
-  const food = selectFood(req.file.size, req.file.originalname);
+  const food = selectMBGPackage(req.file.size, req.file.originalname);
   const confidence = calcConfidence(food.confidence_base, req.file.size);
 
   // Simulasi delay AI inference (1500-2500ms)
